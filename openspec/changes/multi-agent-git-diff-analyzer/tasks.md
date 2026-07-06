@@ -40,42 +40,42 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-2: Diff loader + chunker
 
-- [ ] 2.1 `domain/entities/diff.py` + `domain/ports/git_port.py`. V: pass.
-- [ ] 2.2 `infrastructure/git/subprocess_git_port.py`: `git diff --numstat` + `--unified=3`. V: order ok.
-- [ ] 2.3 `application/chunking.py`: ≤4k whole; else `@@ … @@` ±3. V: ok.
-- [ ] 2.4 Tests: tmp repo; chunking golden; rejects binary. V: green.
+- [x] 2.1 `domain/entities/diff.py` + `domain/ports/git_port.py`. V: pass.
+- [x] 2.2 `infrastructure/git/subprocess_git_port.py`: `git diff --numstat` + `--unified=3`. V: order ok.
+- [x] 2.3 `application/chunking.py`: ≤4k whole; else `@@ … @@` ±3. V: ok.
+- [x] 2.4 Tests: tmp repo; chunking golden; rejects binary. V: green.
 
 ## Phase PR-3: LLM + JSON + 1-lens slice
 
-- [ ] 3.1 `domain/entities/{review_report,lens}.py` + `domain/ports/{llm_gateway,report_renderer}.py`. V: mypy 0.
-- [ ] 3.2 `application/lens_specs/bugs_and_defects.py` + `graph/{state,graph_builder}.py` + `nodes/{prepare_diff,lens_node,synthesize}.py`. V: build 0.
-- [ ] 3.3 `infrastructure/llm/azure_openai_gateway.py` + `renderers/json_renderer.py`. V: env-only.
-- [ ] 3.4 Integration: stub `LLMGateway` → canned `LensOutput`; JSON roundtrip. V: =golden.
+- [x] 3.1 `domain/entities/{review_report,lens}.py` + `domain/ports/{llm_gateway,report_renderer}.py`. V: mypy 0.
+- [x] 3.2 `application/lens_specs/bugs_and_defects.py` + `graph/{state,graph_builder}.py` + `nodes/{prepare_diff,lens_node,synthesize}.py`. V: build 0.
+- [x] 3.3 `infrastructure/llm/azure_openai_gateway.py` + `renderers/json_renderer.py`. V: env-only.
+- [x] 3.4 Integration: stub `LLMGateway` → canned `LensOutput`; JSON roundtrip. V: =golden.
 
 ## Phase PR-4: Planner + 5 lenses + fan-out
 
-- [ ] 4.1 `application/planner.py` + 4-tier heuristic + boundary tests. V: tiers pass.
-- [ ] 4.2 `application/lens_specs/{best_practices,improvements,feature_identification,maintainability_risk,future_problems}.py`. V: safe.
-- [ ] 4.3 `graph/nodes/plan_lenses.py`; extend `graph_builder.py` → 6-lens parallel. V: build 0.
-- [ ] 4.4 Integration: stub LLM per lens; merge via `operator.add`. V: parallel ok.
+- [x] 4.1 `application/planner.py` + 4-tier heuristic + boundary tests. V: tiers pass.
+- [x] 4.2 `application/lens_specs/{best_practices,improvements,feature_identification,maintainability_risk,future_problems}.py`. V: safe.
+- [x] 4.3 `graph/nodes/plan_lenses.py`; extend `graph_builder.py` → 6-lens parallel. V: build 0.
+- [x] 4.4 Integration: stub LLM per lens; merge via `operator.add`. V: parallel ok.
 
 ## Phase PR-5: Library version audit
 
-- [ ] 5.1 `domain/entities/library.py` + `domain/ports/{manifest_parser,version_advisory}.py`. V: mypy 0.
-- [ ] 5.2 `infrastructure/manifests/{npm,pypi_pyproject,pypi_requirements,cargo,go,maven,nuget,ruby}.py` + `manifest_parser_registry.py`. V: parametrised.
-- [ ] 5.3 `infrastructure/advisories/{osv_dev,offline_snapshot}.py`: httpx + tenacity + 24h TTL + snapshot fallback. V: 1.
-- [ ] 5.4 `application/lens_specs/library_version_audit.py` + `graph/nodes/library_audit.py` + tests. V: green.
+- [x] 5.1 `domain/entities/library.py` + `domain/ports/{manifest_parser,version_advisory}.py`. V: mypy 0.
+- [x] 5.2 `infrastructure/manifests/{npm,pypi_pyproject,pypi_requirements,cargo,go,maven,nuget,ruby}.py` + `manifest_parser_registry.py`. V: parametrised.
+- [x] 5.3 `infrastructure/advisories/{osv_dev,offline_snapshot}.py`: httpx + tenacity + 24h TTL + snapshot fallback. V: 1.
+- [x] 5.4 `application/lens_specs/library_version_audit.py` + `graph/nodes/library_audit.py` + tests. V: green.
 
 ## Phase PR-6: Markdown + SARIF
 
-- [ ] 6.1 `infrastructure/renderers/markdown_renderer.py`: severity DESC then confidence DESC. V: ok.
-- [ ] 6.2 `infrastructure/renderers/sarif_renderer.py` (2.1.0) + `tests/golden/sarif-schema.json`. V: jsonschema 0.
-- [ ] 6.3 Tests: golden `ReviewReport`; SARIF `jsonschema`; ruleId ↔ Finding.id. V: 0.
+- [x] 6.1 `infrastructure/renderers/markdown_renderer.py`: severity DESC then confidence DESC. V: ok.
+- [x] 6.2 `infrastructure/renderers/sarif_renderer.py` (2.1.0) + `tests/golden/sarif-schema.json`. V: jsonschema 0.
+- [x] 6.3 Tests: golden `ReviewReport`; SARIF `jsonschema`; ruleId ↔ Finding.id. V: 0.
 
 ## Phase PR-7: CLI + docs + e2e
 
-- [ ] 7.1 `interfaces/cli.py`: typer `analyze` (`--repo --base --head --format {md,sarif,json,all} --output --fail-on`), `init`, `version`. V: 3 subs.
-- [ ] 7.2 Exit: per-renderer isolated; 0 if ≥1 ok, 2 if ALL failed; `--fail-on` post-render. V: matrix 0.
-- [ ] 7.3 `README.md` finalize + `docs/{architecture,lenses,usage}.md`. V: 0.
-- [ ] 7.4 E2E `GITDA_RUN_E2E=1`; real Azure. V: skip+run.
+- [x] 7.1 `interfaces/cli.py`: typer `analyze` (`--repo --base --head --format {md,sarif,json,all} --output --fail-on`), `init`, `version`. V: 3 subs.
+- [x] 7.2 Exit: per-renderer isolated; 0 if ≥1 ok, 2 if ALL failed; `--fail-on` post-render. V: matrix 0.
+- [x] 7.3 `README.md` finalize + `docs/{architecture,lenses,usage}.md`. V: 0.
+- [x] 7.4 E2E `GITDA_RUN_E2E=1`; real Azure. V: skip+run.
 - [ ] 7.5 `pytest --cov` ≥80 %; `ruff`; `mypy`; `lint-imports`; SARIF; merge tracker → `main`; archive. V: 0.
