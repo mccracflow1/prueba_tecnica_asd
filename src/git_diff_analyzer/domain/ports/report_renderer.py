@@ -36,6 +36,17 @@ class RenderError(RuntimeError):
     """
 
 
+# Canonical on-disk filename per format, per the `report-rendering` spec's
+# "Renderer Selection" requirement (Markdown → report.md, SARIF →
+# results.sarif, JSON → report.json). The synthesize node and the CLI both
+# consume this map so the naming has a single source of truth.
+CANONICAL_FILENAME: dict[RenderFormat, str] = {
+    RenderFormat.MARKDOWN: "report.md",
+    RenderFormat.SARIF: "results.sarif",
+    RenderFormat.JSON: "report.json",
+}
+
+
 @runtime_checkable
 class ReportRenderer(Protocol):
     """Render a `ReviewReport` to a string and optionally write it to disk.
@@ -78,4 +89,4 @@ class ReportRenderer(Protocol):
         path.write_text(self.render(report), encoding="utf-8")
 
 
-__all__ = ["RenderError", "RenderFormat", "ReportRenderer"]
+__all__ = ["CANONICAL_FILENAME", "RenderError", "RenderFormat", "ReportRenderer"]

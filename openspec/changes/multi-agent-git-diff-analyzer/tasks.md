@@ -74,8 +74,8 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-7: CLI + docs + e2e
 
-- [ ] 7.1 `interfaces/cli.py`: typer `analyze` (`--repo --base --head --format {md,sarif,json,all} --output --fail-on`), `init`, `version`. V: 3 subs.
-- [ ] 7.2 Exit: per-renderer isolated; 0 if ≥1 ok, 2 if ALL failed; `--fail-on` post-render. V: matrix 0.
-- [ ] 7.3 `README.md` finalize + `docs/{architecture,lenses,usage}.md`. V: 0.
-- [ ] 7.4 E2E `GITDA_RUN_E2E=1`; real Azure. V: skip+run.
+- [x] 7.1 `interfaces/cli.py`: typer `analyze` (`--repo --base --head --format {md,sarif,json,all} --output --fail-on`), `init`, `version`. V: 3 subs.
+- [x] 7.2 Exit: per-renderer isolated; 0 if ≥1 ok, 2 if ALL failed; `--fail-on` post-render. V: matrix 0.
+- [x] 7.3 `README.md` finalize + `docs/{architecture,lenses,usage}.md`. V: 0.
+- [x] 7.4 E2E `GITDA_RUN_E2E=1`; real Azure. V: skip+run.
 - [ ] 7.5 `pytest --cov` ≥80 %; `ruff`; `mypy`; `lint-imports`; SARIF; merge tracker → `main`; archive. V: 0.

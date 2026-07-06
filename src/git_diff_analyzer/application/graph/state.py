@@ -15,6 +15,7 @@ synthesize step sees the union.
 from __future__ import annotations
 
 import operator
+from pathlib import Path
 from typing import Annotated, TypedDict
 
 from git_diff_analyzer.application.chunking import DiffChunk
@@ -48,6 +49,12 @@ class AgentState(TypedDict, total=False):
     base: str
     head: str
 
+    # Optional destination directory for rendered artefacts (PR-7). When
+    # unset, the synthesize node skips rendering. The synthesize node
+    # factory also receives this via closure; the state field exists so
+    # callers can introspect the value after `invoke`.
+    output_dir: Path | None
+
     # --- prepare_diff ---------------------------------------------------
     diff_metadata: DiffMetadata
     file_changes: list[FileChange]
@@ -74,6 +81,12 @@ class AgentState(TypedDict, total=False):
 
     # --- synthesize -----------------------------------------------------
     report: ReviewReport
+
+    # --- render (PR-7) --------------------------------------------------
+    # One entry per renderer that raised during `synthesize`'s render step.
+    # Each entry is the failing `RenderFormat.value` string. The CLI reads
+    # this to compute the exit code: exit 2 only when EVERY renderer failed.
+    render_failures: Annotated[list[str], operator.add]
 
 
 __all__ = ["AgentState"]

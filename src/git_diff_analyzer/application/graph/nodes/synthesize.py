@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -44,6 +45,11 @@ from git_diff_analyzer.domain.entities.review_report import (
     ToolMetadata,
     max_severity,
 )
+from git_diff_analyzer.domain.ports.report_renderer import (
+    CANONICAL_FILENAME,
+    RenderFormat,
+    ReportRenderer,
+)
 
 # Lenses that are NOT part of the planner's plan but always run when
 # the graph is invoked. PR-5 adds `library_version_audit` (the only
@@ -55,18 +61,36 @@ _ALWAYS_ON_LENSES: tuple[LensName, ...] = (LensName.LIBRARY_VERSION_AUDIT,)
 __all__ = ["make_synthesize_node"]
 
 
-def make_synthesize_node() -> Callable[[AgentState], dict[str, Any]]:
+def make_synthesize_node(
+    renderers: dict[RenderFormat, ReportRenderer] | None = None,
+    output_dir: Path | None = None,
+) -> Callable[[AgentState], dict[str, Any]]:
     """Build the `synthesize` node.
 
-    The node has no injected dependencies — everything it needs lives in
-    `state`. PR-4 reads `state["plan"]` to know which lenses to surface;
-    when the plan is missing (PR-3 single-lens slice, or a stub report
-    short-circuit) the legacy behaviour is preserved.
+    The node reads everything it needs from `state`, then (PR-7) renders
+    the assembled `ReviewReport` to disk with each configured renderer.
+
+    Rendering is isolated per renderer: if one renderer raises, its
+    format identifier is recorded in `render_failures` and a human-readable
+    entry is appended to `warnings`, but the remaining renderers still run
+    and the `report` is always emitted. This satisfies the
+    `report-rendering` spec's "One renderer failure does not block the
+    others" scenario. The CLI turns the accumulated `render_failures` into
+    the process exit code (exit 2 only when EVERY renderer failed).
+
+    Args:
+        renderers: Mapping of `RenderFormat` to its `ReportRenderer`. When
+            `None` or empty (e.g. the PR-3 single-lens slice) the render
+            step is skipped entirely.
+        output_dir: Directory the artefacts are written to. Created if it
+            does not exist. When `None` the render step is skipped.
 
     Returns:
         A LangGraph-compatible callable that takes `AgentState` and returns
-        the partial update containing the assembled `ReviewReport`.
+        the partial update containing the assembled `ReviewReport` plus any
+        `render_failures` / `warnings`.
     """
+    active_renderers: dict[RenderFormat, ReportRenderer] = renderers or {}
 
     def synthesize(state: AgentState) -> dict[str, Any]:
         existing = state.get("report")
@@ -77,7 +101,7 @@ def make_synthesize_node() -> Callable[[AgentState], dict[str, Any]]:
             finished_report = existing.model_copy(
                 update={"finished_at": _now_utc()},
             )
-            return {"report": finished_report}
+            return _with_render(finished_report)
 
         diff_metadata = state.get("diff_metadata")
         if diff_metadata is None:
@@ -139,9 +163,60 @@ def make_synthesize_node() -> Callable[[AgentState], dict[str, Any]]:
             warnings=warnings,
         )
 
-        return {"report": report}
+        return _with_render(report)
+
+    def _with_render(report: ReviewReport) -> dict[str, Any]:
+        """Attach the render step's outcome to the `report` state update."""
+        update: dict[str, Any] = {"report": report}
+        failures, messages = _render_report(report, active_renderers, output_dir)
+        if failures:
+            update["render_failures"] = failures
+        if messages:
+            update["warnings"] = messages
+        return update
 
     return synthesize
+
+
+def _render_report(
+    report: ReviewReport,
+    renderers: dict[RenderFormat, ReportRenderer],
+    output_dir: Path | None,
+) -> tuple[list[str], list[str]]:
+    """Render `report` with every renderer, isolating per-renderer failures.
+
+    Args:
+        report: The assembled report to serialise.
+        renderers: Mapping of format to renderer. Empty → no-op.
+        output_dir: Destination directory. `None` → no-op.
+
+    Returns:
+        A `(render_failures, warning_messages)` pair. `render_failures`
+        holds the `RenderFormat.value` of each renderer that raised;
+        `warning_messages` holds the matching human-readable strings.
+    """
+    if not renderers or output_dir is None:
+        return [], []
+
+    failures: list[str] = []
+    messages: list[str] = []
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        # Cannot create the output directory → every renderer fails.
+        for fmt in renderers:
+            failures.append(fmt.value)
+            messages.append(f"{fmt.value} render failed: {exc}")
+        return failures, messages
+
+    for fmt, renderer in renderers.items():
+        target = output_dir / CANONICAL_FILENAME[fmt]
+        try:
+            renderer.write(report, target)
+        except Exception as exc:
+            failures.append(fmt.value)
+            messages.append(f"{fmt.value} render failed: {exc}")
+    return failures, messages
 
 
 def _build_section(

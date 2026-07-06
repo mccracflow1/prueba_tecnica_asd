@@ -32,6 +32,7 @@ from git_diff_analyzer.domain.entities.review_report import (
     ReviewReport,
     Severity,
 )
+from git_diff_analyzer.domain.ports.report_renderer import RenderFormat
 from git_diff_analyzer.infrastructure.advisories.offline_snapshot import (
     OfflineSnapshotAdvisory,
 )
@@ -39,6 +40,7 @@ from git_diff_analyzer.infrastructure.git.subprocess_git_port import (
     SubprocessGitPort,
 )
 from git_diff_analyzer.infrastructure.manifests import default_registry
+from git_diff_analyzer.infrastructure.renderers.json_renderer import JsonRenderer
 
 pytestmark = pytest.mark.skipif(
     shutil.which("git") is None,
@@ -413,6 +415,8 @@ class TestParallelFanout:
             lens_specs=LENS_SPECS,
             manifest_parsers=default_registry(),
             advisory=OfflineSnapshotAdvisory(snapshot),
+            renderers={RenderFormat.JSON: JsonRenderer()},
+            output_dir=tmp_path,
         )
 
         result = graph.invoke(
@@ -500,6 +504,8 @@ class TestParallelFanout:
             lens_specs=LENS_SPECS,
             manifest_parsers=default_registry(),
             advisory=OfflineSnapshotAdvisory(snapshot),
+            renderers={RenderFormat.JSON: JsonRenderer()},
+            output_dir=tmp_path,
         )
 
         result = graph.invoke(

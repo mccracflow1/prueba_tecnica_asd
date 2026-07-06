@@ -29,6 +29,7 @@ We picked static parallel edges (Option A in the design) because:
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from langgraph.graph import END, StateGraph
@@ -46,6 +47,7 @@ from git_diff_analyzer.domain.entities.lens import LensName, LensSpec
 from git_diff_analyzer.domain.ports.git_port import GitPort
 from git_diff_analyzer.domain.ports.llm_gateway import LLMGateway
 from git_diff_analyzer.domain.ports.manifest_parser import ManifestParserRegistry
+from git_diff_analyzer.domain.ports.report_renderer import RenderFormat, ReportRenderer
 from git_diff_analyzer.domain.ports.version_advisory import VersionAdvisoryPort
 
 __all__ = ["AgentState", "build_full_graph", "build_single_lens_graph"]
@@ -94,6 +96,8 @@ def build_full_graph(
     lens_specs: dict[LensName, LensSpec],
     manifest_parsers: ManifestParserRegistry,
     advisory: VersionAdvisoryPort,
+    renderers: dict[RenderFormat, ReportRenderer],
+    output_dir: Path,
 ) -> CompiledStateGraph[AgentState, Any, Any, Any]:
     """Build and compile the multi-lens `StateGraph` (PR-4 + PR-5).
 
@@ -125,6 +129,13 @@ def build_full_graph(
             node to dispatch per manifest path.
         advisory: Advisory source used by the library_audit node
             (live `OsvDevAdvisory` or `OfflineSnapshotAdvisory`).
+        renderers: Mapping of output format to its renderer. The
+            `synthesize` node writes one artefact per renderer to
+            `output_dir` after building the report. Per-renderer failures
+            are isolated (recorded in `state["render_failures"]`) and never
+            abort the pipeline.
+        output_dir: Directory the rendered artefacts are written to
+            (created if absent).
 
     Returns:
         A compiled LangGraph state machine ready to be invoked with the
@@ -136,7 +147,10 @@ def build_full_graph(
     # Linear preamble.
     graph.add_node("prepare_diff", make_prepare_diff_node(git_port))  # type: ignore[call-overload]
     graph.add_node("plan_lenses_node", make_plan_lenses_node())  # type: ignore[call-overload]
-    graph.add_node("synthesize", make_synthesize_node())  # type: ignore[call-overload]
+    graph.add_node(
+        "synthesize",
+        make_synthesize_node(renderers, output_dir),  # type: ignore[call-overload]
+    )
 
     # Fan-out: one LLM lens node per spec, each connected from
     # `plan_lenses_node`. Each node has its own `lens_<name>` id so they

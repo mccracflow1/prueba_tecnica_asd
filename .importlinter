@@ -6,9 +6,9 @@ include_external_packages = True
 name = hex-domain
 type = layers
 layers =
+    git_diff_analyzer.interfaces
     git_diff_analyzer.application
     git_diff_analyzer.infrastructure
-    git_diff_analyzer.interfaces
     git_diff_analyzer.domain
 
 [importlinter:contract:no-llm-in-domain]

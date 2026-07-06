@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC
+from pathlib import Path
 
 from git_diff_analyzer.domain.entities.review_report import (
     Finding,
@@ -78,6 +79,19 @@ class SarifRenderer:
         "https://docs.oasis-open.org/sarif/sarif/v2.1.0/"
         "cos02/schemas/sarif-schema-2.1.0.json"
     )
+
+    def write(self, report: ReviewReport, path: Path) -> None:
+        """Render `report` to SARIF and write it to `path` (UTF-8).
+
+        Args:
+            report: The aggregated report.
+            path: Destination path. Parent directory must already exist.
+
+        Raises:
+            RenderError: on serialization failure.
+            OSError: on filesystem failure.
+        """
+        path.write_text(self.render(report), encoding="utf-8")
 
     def render(self, report: ReviewReport) -> str:
         """Return the SARIF 2.1.0 JSON document for `report`.

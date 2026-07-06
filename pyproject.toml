@@ -20,6 +20,7 @@ dependencies = [
 dev = [
     "pytest>=8",
     "pytest-asyncio>=0.23",
+    "pytest-cov>=5",
     "respx>=0.21",
     "ruff>=0.5",
     "mypy>=1.10",
@@ -57,3 +58,17 @@ strict = true
 # Pytest config lives in `pytest.ini` (pytest loads it first). Do NOT add
 # `[tool.pytest.ini_options]` here — the two files would drift over time
 # and produce confusing "double-config" warnings on Windows.
+
+[tool.coverage.run]
+branch = true
+source = ["src/git_diff_analyzer"]
+omit = [
+    "src/git_diff_analyzer/__init__.py",
+    "src/git_diff_analyzer/*/__init__.py",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = false
+precision = 1
