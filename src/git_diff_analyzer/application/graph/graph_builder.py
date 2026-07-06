@@ -1,14 +1,31 @@
-"""LangGraph `StateGraph` builder for the single-lens vertical slice.
+"""LangGraph `StateGraph` builders for the multi-lens review pipeline.
 
-PR-3 ships the minimal graph:
+Two builders are exposed:
 
-    prepare_diff -> lens_node -> synthesize
+- `build_single_lens_graph(...)` — PR-3's vertical slice. Linear graph:
+  `prepare_diff -> lens_node -> synthesize`. Kept untouched for the
+  existing integration test in `tests/integration/test_single_lens_pipeline.py`.
+- `build_full_graph(...)` — PR-4's full fan-out. Static parallel edges
+  from `plan_lenses_node` to one lens node per `LensName` in
+  `lens_specs`. Every lens node funnels back into a single `synthesize`
+  node.
 
-PR-4 will add `plan_lenses` + `Send`-based parallel fan-out + a separate
-`library_audit` node (PR-5), and rename this helper to `build_full_graph`
-or similar. For now the contract is intentionally tiny: callers pass in
-the lens spec, the LLM gateway, and the git port, and they get back a
-compiled `StateGraph` ready to `invoke`.
+Design choice: static parallel edges vs `langgraph.types.Send`.
+
+We picked static parallel edges (Option A in the design) because:
+
+1. The lens set is fixed at build time (the 6 code lenses for PR-4;
+   `library_audit` adds the 7th node in PR-5). A router-based `Send`
+   fan-out would be over-engineering for a closed set.
+2. Static edges are declarative — `add_edge("plan_lenses_node", node_id)`
+   reads as plain English and is easy to diff in code review.
+3. LangGraph's Pregel model runs sibling nodes in the same superstep
+   natively (see
+   <https://docs.langchain.com/oss/python/langgraph/use-graph-api#run-graph-nodes-in-parallel>),
+   so we get the parallelism without any explicit `Send` machinery.
+4. `max_concurrency` still flows through `RunnableConfig`; the planner
+   decides the cap and the graph builder passes it on. The graph itself
+   doesn't need to know how many workers can run at once.
 """
 from __future__ import annotations
 
@@ -19,15 +36,16 @@ from langgraph.graph.state import CompiledStateGraph
 
 from git_diff_analyzer.application.graph.nodes import (
     make_lens_node,
+    make_plan_lenses_node,
     make_prepare_diff_node,
     make_synthesize_node,
 )
 from git_diff_analyzer.application.graph.state import AgentState
-from git_diff_analyzer.domain.entities.lens import LensSpec
+from git_diff_analyzer.domain.entities.lens import LensName, LensSpec
 from git_diff_analyzer.domain.ports.git_port import GitPort
 from git_diff_analyzer.domain.ports.llm_gateway import LLMGateway
 
-__all__ = ["AgentState", "build_single_lens_graph"]
+__all__ = ["AgentState", "build_full_graph", "build_single_lens_graph"]
 
 
 def build_single_lens_graph(
@@ -36,7 +54,7 @@ def build_single_lens_graph(
     gateway: LLMGateway,
     git_port: GitPort,
 ) -> CompiledStateGraph[AgentState, Any, Any, Any]:
-    """Build and compile the single-lens `StateGraph`.
+    """Build and compile the single-lens `StateGraph` (PR-3 slice).
 
     The graph is linear and deterministic:
 
@@ -61,6 +79,62 @@ def build_single_lens_graph(
     graph.set_entry_point("prepare_diff")
     graph.add_edge("prepare_diff", "lens_node")
     graph.add_edge("lens_node", "synthesize")
+    graph.add_edge("synthesize", END)
+
+    return graph.compile()
+
+
+def build_full_graph(
+    *,
+    gateway: LLMGateway,
+    git_port: GitPort,
+    lens_specs: dict[LensName, LensSpec],
+) -> CompiledStateGraph[AgentState, Any, Any, Any]:
+    """Build and compile the multi-lens `StateGraph` (PR-4 slice).
+
+    Topology (static parallel fan-out via parallel edges):
+
+        prepare_diff -> plan_lenses_node -> {lens_<name> for name in lens_specs}
+                                                  -> synthesize -> END
+
+    The plan_lenses node runs once, inspects the loaded diff, and writes
+    `state["plan"]` (a `LensPlan`). The lens nodes then run in parallel
+    (Pregel superstep) and each appends a `LensSection` to the
+    `lens_sections` reducer. `synthesize` reads the plan and the
+    accumulated sections to build the final `ReviewReport`.
+
+    Args:
+        gateway: LLM adapter (real Azure in prod, stub in tests).
+        git_port: Git adapter used by `prepare_diff`.
+        lens_specs: Mapping from lens identifier to its `LensSpec`. The
+            graph registers one node per entry; nodes that are absent
+            from this map are never invoked.
+
+    Returns:
+        A compiled LangGraph state machine ready to be invoked with the
+        `repo`, `base`, `head` input keys. The returned `AgentState`
+        carries the assembled `report` under the `report` key.
+    """
+    graph: StateGraph[AgentState, Any, Any, Any] = StateGraph(AgentState)
+
+    # Linear preamble.
+    graph.add_node("prepare_diff", make_prepare_diff_node(git_port))  # type: ignore[call-overload]
+    graph.add_node("plan_lenses_node", make_plan_lenses_node())  # type: ignore[call-overload]
+    graph.add_node("synthesize", make_synthesize_node())  # type: ignore[call-overload]
+
+    # Fan-out: one lens node per spec, each connected from `plan_lenses_node`.
+    # Each node has its own `lens_<name>` id so they can be referenced
+    # individually if PR-5+ adds a router.
+    for name, spec in lens_specs.items():
+        node_id = f"lens_{name.value}"
+        graph.add_node(node_id, make_lens_node(spec, gateway))  # type: ignore[call-overload]
+        # Static parallel edges: all lens nodes share the same predecessor
+        # and the same successor. LangGraph runs them concurrently.
+        graph.add_edge("plan_lenses_node", node_id)
+        graph.add_edge(node_id, "synthesize")
+
+    graph.set_entry_point("prepare_diff")
+    graph.add_edge("prepare_diff", "plan_lenses_node")
     graph.add_edge("synthesize", END)
 
     return graph.compile()

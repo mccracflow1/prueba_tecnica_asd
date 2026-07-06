@@ -1,10 +1,11 @@
-"""TypedDict state for the LangGraph StateGraph (single-lens slice).
+"""TypedDict state for the LangGraph StateGraph.
 
 PR-3 ships the minimal state shape:
     prepare_diff -> lens_node -> synthesize
 
-PR-4 will add `plan_lenses` + parallel fan-out via `Send` and a separate
-`library_audit` node (PR-5).
+PR-4 adds `plan_lenses` + parallel fan-out of the 6 code lenses, wired
+via static parallel edges (see `graph_builder.build_full_graph`). PR-5
+will add the non-LLM `library_audit` branch.
 
 The state is intentionally permissive (`total=False`) so nodes can return
 partial updates — LangGraph merges them automatically. `Annotated[list[X],
@@ -17,6 +18,7 @@ import operator
 from typing import Annotated, TypedDict
 
 from git_diff_analyzer.application.chunking import DiffChunk
+from git_diff_analyzer.application.planner import LensPlan
 from git_diff_analyzer.domain.entities.diff import DiffMetadata, FileChange
 from git_diff_analyzer.domain.entities.lens import LensName
 from git_diff_analyzer.domain.entities.review_report import (
@@ -34,6 +36,7 @@ class AgentState(TypedDict, total=False):
 
     - **input** — set by the caller before `invoke` (the CLI / use case).
     - **prepare_diff** — populated by the `prepare_diff` node.
+    - **plan_lenses** — populated by the `plan_lenses` node (PR-4).
     - **lens_node** — populated by the `lens_node` factory (PR-3: single
       lens only; PR-4: one slice per parallel worker).
     - **synthesize** — populated by the `synthesize` node.
@@ -50,7 +53,10 @@ class AgentState(TypedDict, total=False):
     chunks: list[DiffChunk]
     warnings: Annotated[list[str], operator.add]
 
-    # --- lens_node (PR-3: single lens) ----------------------------------
+    # --- plan_lenses (PR-4) ---------------------------------------------
+    plan: LensPlan
+
+    # --- lens_node (PR-3: single lens; PR-4: parallel workers) ---------
     active_lens: LensName
     lens_summary: str
     lens_findings: Annotated[list[Finding], operator.add]

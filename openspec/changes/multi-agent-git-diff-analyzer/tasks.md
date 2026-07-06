@@ -54,10 +54,10 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-4: Planner + 5 lenses + fan-out
 
-- [ ] 4.1 `application/planner.py` + 4-tier heuristic + boundary tests. V: tiers pass.
-- [ ] 4.2 `application/lens_specs/{best_practices,improvements,feature_identification,maintainability_risk,future_problems}.py`. V: safe.
-- [ ] 4.3 `graph/nodes/plan_lenses.py`; extend `graph_builder.py` → 6-lens parallel. V: build 0.
-- [ ] 4.4 Integration: stub LLM per lens; merge via `operator.add`. V: parallel ok.
+- [x] 4.1 `application/planner.py` + 4-tier heuristic + boundary tests. V: tiers pass.
+- [x] 4.2 `application/lens_specs/{best_practices,improvements,feature_identification,maintainability_risk,future_problems}.py`. V: safe.
+- [x] 4.3 `graph/nodes/plan_lenses.py`; extend `graph_builder.py` → 6-lens parallel. V: build 0.
+- [x] 4.4 Integration: stub LLM per lens; merge via `operator.add`. V: parallel ok.
 
 ## Phase PR-5: Library version audit
 

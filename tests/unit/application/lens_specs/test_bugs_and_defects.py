@@ -74,9 +74,10 @@ class TestRegistryExports:
         assert LensName.BUGS_AND_DEFECTS in LENS_SPECS
         assert LENS_SPECS[LensName.BUGS_AND_DEFECTS] is BUGS_AND_DEFECTS_SPEC
 
-    def test_registry_only_has_one_entry_pr3(self) -> None:
-        # PR-3 ships exactly one lens; PR-4 will add the other five.
-        assert len(LENS_SPECS) == 1
+    def test_registry_has_six_code_lens_entries_pr4(self) -> None:
+        # PR-3 shipped exactly one lens; PR-4 adds the other five
+        # code lenses (library_audit is PR-5).
+        assert len(LENS_SPECS) == 6
 
 
 class TestLensOutput:

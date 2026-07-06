@@ -1,12 +1,18 @@
-"""LangGraph StateGraph + AgentState TypedDict + graph builder.
+"""LangGraph StateGraph + AgentState TypedDict + graph builders.
 
-The graph is built by `build_single_lens_graph` and runs three nodes
-linearly: `prepare_diff` → `lens_node` → `synthesize`. PR-4 will extend
-the builder with `plan_lenses` + parallel fan-out.
+PR-3 ships `build_single_lens_graph` (linear: prepare_diff → lens_node →
+synthesize). PR-4 adds `build_full_graph` which fans the six code lenses
+out in parallel via static edges, with `plan_lenses` deciding the lens
+set, chunk cap, and concurrency cap.
 """
 from git_diff_analyzer.application.graph.graph_builder import (
+    build_full_graph,
     build_single_lens_graph,
 )
 from git_diff_analyzer.application.graph.state import AgentState
 
-__all__ = ["AgentState", "build_single_lens_graph"]
+__all__ = [
+    "AgentState",
+    "build_full_graph",
+    "build_single_lens_graph",
+]
