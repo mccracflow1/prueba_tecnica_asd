@@ -1,0 +1,50 @@
+schema: spec-driven
+
+context: |
+  Project: prueba_tecnica_asd (technical interview / take-home exercise).
+  Stack: NOT YET DECIDED — workspace contains only the `.atl/` directory created by previous tooling.
+  No source files, manifests, lockfiles, CI, lint, type-check, or test config detected.
+  Architecture: NOT YET DECIDED — to be settled with the user before the first change.
+  Testing: NOT YET DECIDED — no test runner, linter, type checker, formatter, or coverage tool present.
+  Style: NOT YET DECIDED.
+  Opened at: 2026-07-06T08:17:29Z by sdd-init executor.
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+    - Surface stack/conventions decisions as proposal blockers when missing
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Include sequence diagrams for complex flows
+    - Document architecture decisions with rationale
+  tasks:
+    - Group by phase, use hierarchical numbering
+    - Keep tasks completable in one session
+  apply:
+    guidance:
+      - Follow existing code patterns once a stack is chosen
+    tdd: false
+    test_command: ""
+  verify:
+    test_command: ""
+    build_command: ""
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas
+
+testing:
+  detected: false
+  runner: null
+  strict_tdd: false
+  layers: []
+  linter: null
+  type_checker: null
+  formatter: null
+  coverage_target: null
+  notes: |
+    No test runner, linter, type checker, formatter, or coverage tool detected in the
+    workspace. Strict TDD is disabled (unavailable) until a stack is chosen and testing
+    tooling is installed. Re-run sdd-init (or update this block) once the stack is
+    decided so apply/verify phases know which test_command to run.

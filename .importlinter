@@ -1,0 +1,25 @@
+[importlinter]
+root_package = git_diff_analyzer
+
+[importlinter:contract:hex-domain]
+type = layers
+layers =
+    git_diff_analyzer.application
+    git_diff_analyzer.infrastructure
+    git_diff_analyzer.interfaces
+    git_diff_analyzer.domain
+
+[importlinter:contract:no-llm-in-domain]
+type = forbidden
+source_modules =
+    git_diff_analyzer.domain
+    git_diff_analyzer.application.ports
+forbidden_modules =
+    langchain
+    langchain_openai
+    langgraph
+    openai
+    httpx
+    tenacity
+    git
+    typer
