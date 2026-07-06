@@ -48,7 +48,6 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-addopts = "-ra -q --strict-markers --strict-config"
-testpaths = ["tests"]
+# Pytest config lives in `pytest.ini` (pytest loads it first). Do NOT add
+# `[tool.pytest.ini_options]` here — the two files would drift over time
+# and produce confusing "double-config" warnings on Windows.

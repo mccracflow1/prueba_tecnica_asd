@@ -47,10 +47,10 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-3: LLM + JSON + 1-lens slice
 
-- [ ] 3.1 `domain/entities/{review_report,lens}.py` + `domain/ports/{llm_gateway,report_renderer}.py`. V: mypy 0.
-- [ ] 3.2 `application/lens_specs/bugs_and_defects.py` + `graph/{state,graph_builder}.py` + `nodes/{prepare_diff,lens_node,synthesize}.py`. V: build 0.
-- [ ] 3.3 `infrastructure/llm/azure_openai_gateway.py` + `renderers/json_renderer.py`. V: env-only.
-- [ ] 3.4 Integration: stub `LLMGateway` → canned `LensOutput`; JSON roundtrip. V: =golden.
+- [x] 3.1 `domain/entities/{review_report,lens}.py` + `domain/ports/{llm_gateway,report_renderer}.py`. V: mypy 0.
+- [x] 3.2 `application/lens_specs/bugs_and_defects.py` + `graph/{state,graph_builder}.py` + `nodes/{prepare_diff,lens_node,synthesize}.py`. V: build 0.
+- [x] 3.3 `infrastructure/llm/azure_openai_gateway.py` + `renderers/json_renderer.py`. V: env-only.
+- [x] 3.4 Integration: stub `LLMGateway` → canned `LensOutput`; JSON roundtrip. V: =golden.
 
 ## Phase PR-4: Planner + 5 lenses + fan-out
 
