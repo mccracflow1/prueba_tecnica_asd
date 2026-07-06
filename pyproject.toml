@@ -25,6 +25,12 @@ dev = [
     "mypy>=1.10",
     "import-linter>=2.0",
     "coverage>=7.5",
+    # PR-6: required by `tests/unit/infrastructure/renderers/test_sarif_validation.py`
+    # to validate every emitted SARIF document against the official 2.1.0
+    # schema snapshot at `tests/golden/sarif-schema.json`. `types-jsonschema`
+    # supplies the type stubs mypy needs for `jsonschema` / `jsonschema.exceptions`.
+    "jsonschema>=4.21",
+    "types-jsonschema>=4.21",
 ]
 
 [project.scripts]

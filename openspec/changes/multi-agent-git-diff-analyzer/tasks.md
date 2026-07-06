@@ -68,9 +68,9 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-6: Markdown + SARIF
 
-- [ ] 6.1 `infrastructure/renderers/markdown_renderer.py`: severity DESC then confidence DESC. V: ok.
-- [ ] 6.2 `infrastructure/renderers/sarif_renderer.py` (2.1.0) + `tests/golden/sarif-schema.json`. V: jsonschema 0.
-- [ ] 6.3 Tests: golden `ReviewReport`; SARIF `jsonschema`; ruleId ↔ Finding.id. V: 0.
+- [x] 6.1 `infrastructure/renderers/markdown_renderer.py`: severity DESC then confidence DESC. V: ok.
+- [x] 6.2 `infrastructure/renderers/sarif_renderer.py` (2.1.0) + `tests/golden/sarif-schema.json`. V: jsonschema 0.
+- [x] 6.3 Tests: golden `ReviewReport`; SARIF `jsonschema`; ruleId ↔ Finding.id. V: 0.
 
 ## Phase PR-7: CLI + docs + e2e
 
