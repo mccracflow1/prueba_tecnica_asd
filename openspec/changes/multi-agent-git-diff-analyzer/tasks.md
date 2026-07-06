@@ -40,10 +40,10 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-2: Diff loader + chunker
 
-- [ ] 2.1 `domain/entities/diff.py` + `domain/ports/git_port.py`. V: pass.
-- [ ] 2.2 `infrastructure/git/subprocess_git_port.py`: `git diff --numstat` + `--unified=3`. V: order ok.
-- [ ] 2.3 `application/chunking.py`: ≤4k whole; else `@@ … @@` ±3. V: ok.
-- [ ] 2.4 Tests: tmp repo; chunking golden; rejects binary. V: green.
+- [x] 2.1 `domain/entities/diff.py` + `domain/ports/git_port.py`. V: pass.
+- [x] 2.2 `infrastructure/git/subprocess_git_port.py`: `git diff --numstat` + `--unified=3`. V: order ok.
+- [x] 2.3 `application/chunking.py`: ≤4k whole; else `@@ … @@` ±3. V: ok.
+- [x] 2.4 Tests: tmp repo; chunking golden; rejects binary. V: green.
 
 ## Phase PR-3: LLM + JSON + 1-lens slice
 
