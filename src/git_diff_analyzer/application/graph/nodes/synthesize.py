@@ -12,6 +12,12 @@ section with `summary="No findings."` and `skipped_reason=None`. Lenses
 that did NOT run (because the plan excluded them, or because the diff was
 empty) get a section with `skipped_reason`.
 
+PR-5 reads `state["libraries"]` (written by the library_audit node)
+and folds the entries into the `ReviewReport.libraries` field. The
+advisory adapter has already attached `advisory_ids` / `is_eol` /
+`is_outdated` / `latest_version` to each entry by the time it reaches
+synthesize, so no further enrichment is needed here.
+
 Computes:
 - `overall_severity = max(finding.severity for finding in lens_findings, default=INFO)`
 - `total_findings = sum(len(section.findings) for section in lenses)`
@@ -33,10 +39,17 @@ from git_diff_analyzer.application.planner import LensPlan
 from git_diff_analyzer.domain.entities.lens import LensName
 from git_diff_analyzer.domain.entities.review_report import (
     LensSection,
+    LibraryRef,
     ReviewReport,
     ToolMetadata,
     max_severity,
 )
+
+# Lenses that are NOT part of the planner's plan but always run when
+# the graph is invoked. PR-5 adds `library_version_audit` (the only
+# non-LLM lens); future PRs that introduce additional always-on
+# lenses can extend this tuple.
+_ALWAYS_ON_LENSES: tuple[LensName, ...] = (LensName.LIBRARY_VERSION_AUDIT,)
 
 # Re-exported via the graph nodes __init__ for convenience.
 __all__ = ["make_synthesize_node"]
@@ -83,13 +96,22 @@ def make_synthesize_node() -> Callable[[AgentState], dict[str, Any]]:
         }
         usages = list(state.get("model_usage") or [])
         warnings = list(state.get("warnings") or [])
+        libraries: list[LibraryRef] = list(state.get("libraries") or [])
 
         if plan is not None:
-            # PR-4: iterate the plan and emit one section per planned lens.
-            # Lenses that ran but produced no findings still surface as a
-            # section with `summary="No findings."`. Lenses that were NOT
-            # planned (or excluded by the planner) do NOT appear here.
-            sections = [_build_section(name, sections_by_lens) for name in plan.lenses]
+            # PR-4 + PR-5: iterate the plan AND the always-on lenses
+            # (currently `library_version_audit`) to build the sections.
+            # The library audit is independent of the planner per the
+            # `diff-analysis-orchestration` spec: it always runs when
+            # manifests are in the diff, regardless of which LLM
+            # lenses the planner selected.
+            planned_names = list(plan.lenses)
+            # Always-on lenses come *after* the planned ones so the
+            # section order is "planned → library audit".
+            for always_on in _ALWAYS_ON_LENSES:
+                if always_on not in planned_names:
+                    planned_names.append(always_on)
+            sections = [_build_section(name, sections_by_lens) for name in planned_names]
         else:
             # Legacy PR-3 path (or full graph invoked without planning).
             # Preserve every section that the lens workers emitted, in
@@ -109,7 +131,7 @@ def make_synthesize_node() -> Callable[[AgentState], dict[str, Any]]:
             ),
             diff_metadata=diff_metadata,
             lenses=sections,
-            libraries=[],
+            libraries=libraries,
             overall_severity=overall_severity,
             total_findings=len(findings),
             execution_seconds=0.0,

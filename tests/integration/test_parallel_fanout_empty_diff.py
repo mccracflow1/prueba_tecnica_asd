@@ -8,6 +8,7 @@ the synthesized report.
 """
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -22,9 +23,13 @@ from git_diff_analyzer.domain.entities.review_report import (
     ReviewReport,
     Severity,
 )
+from git_diff_analyzer.infrastructure.advisories.offline_snapshot import (
+    OfflineSnapshotAdvisory,
+)
 from git_diff_analyzer.infrastructure.git.subprocess_git_port import (
     SubprocessGitPort,
 )
+from git_diff_analyzer.infrastructure.manifests import default_registry
 
 pytestmark = pytest.mark.skipif(
     shutil.which("git") is None,
@@ -115,14 +120,22 @@ class TestEmptyDiffFanout:
     def test_empty_diff_produces_empty_lens_sections(
         self,
         empty_diff_repo: tuple[Path, str],
+        tmp_path: Path,
     ) -> None:
         repo, sha = empty_diff_repo
 
         stub = _StubGateway()
+        snapshot = tmp_path / "snapshot.json"
+        snapshot.write_text(
+            json.dumps({"schema_version": "1", "advisories": {}}),
+            encoding="utf-8",
+        )
         graph = build_full_graph(
             gateway=stub,
             git_port=SubprocessGitPort(),
             lens_specs=LENS_SPECS,
+            manifest_parsers=default_registry(),
+            advisory=OfflineSnapshotAdvisory(snapshot),
         )
 
         result = graph.invoke(

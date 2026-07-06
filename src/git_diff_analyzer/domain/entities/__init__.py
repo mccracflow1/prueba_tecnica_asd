@@ -13,11 +13,15 @@ from git_diff_analyzer.domain.entities.diff import (
     Hunk,
 )
 from git_diff_analyzer.domain.entities.lens import LensName, LensOutput, LensSpec
+from git_diff_analyzer.domain.entities.library import (
+    ECOSYSTEM_FILE_HINTS,
+    Ecosystem,
+    LibraryRef,
+)
 from git_diff_analyzer.domain.entities.review_report import (
     Finding,
     FindingLocation,
     LensSection,
-    LibraryRef,
     ModelUsage,
     ReviewReport,
     Severity,
@@ -26,8 +30,10 @@ from git_diff_analyzer.domain.entities.review_report import (
 )
 
 __all__ = [
+    "ECOSYSTEM_FILE_HINTS",
     "ChangeKind",
     "DiffMetadata",
+    "Ecosystem",
     "FileChange",
     "Finding",
     "FindingLocation",

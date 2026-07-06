@@ -61,10 +61,10 @@ Chain strategy: feature-branch-chain
 
 ## Phase PR-5: Library version audit
 
-- [ ] 5.1 `domain/entities/library.py` + `domain/ports/{manifest_parser,version_advisory}.py`. V: mypy 0.
-- [ ] 5.2 `infrastructure/manifests/{npm,pypi_pyproject,pypi_requirements,cargo,go,maven,nuget,ruby}.py` + `manifest_parser_registry.py`. V: parametrised.
-- [ ] 5.3 `infrastructure/advisories/{osv_dev,offline_snapshot}.py`: httpx + tenacity + 24h TTL + snapshot fallback. V: 1.
-- [ ] 5.4 `application/lens_specs/library_version_audit.py` + `graph/nodes/library_audit.py` + tests. V: green.
+- [x] 5.1 `domain/entities/library.py` + `domain/ports/{manifest_parser,version_advisory}.py`. V: mypy 0.
+- [x] 5.2 `infrastructure/manifests/{npm,pypi_pyproject,pypi_requirements,cargo,go,maven,nuget,ruby}.py` + `manifest_parser_registry.py`. V: parametrised.
+- [x] 5.3 `infrastructure/advisories/{osv_dev,offline_snapshot}.py`: httpx + tenacity + 24h TTL + snapshot fallback. V: 1.
+- [x] 5.4 `application/lens_specs/library_version_audit.py` + `graph/nodes/library_audit.py` + tests. V: green.
 
 ## Phase PR-6: Markdown + SARIF
 

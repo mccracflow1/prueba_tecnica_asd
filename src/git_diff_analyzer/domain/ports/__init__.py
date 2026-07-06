@@ -12,19 +12,35 @@ from git_diff_analyzer.domain.ports.llm_gateway import (
     LLMGatewayError,
     LLMRateLimitError,
 )
+from git_diff_analyzer.domain.ports.manifest_parser import (
+    ManifestParserError,
+    ManifestParserPort,
+    ManifestParserRegistry,
+)
 from git_diff_analyzer.domain.ports.report_renderer import (
     RenderError,
     RenderFormat,
     ReportRenderer,
 )
+from git_diff_analyzer.domain.ports.version_advisory import (
+    AdvisoryResult,
+    VersionAdvisoryError,
+    VersionAdvisoryPort,
+)
 
 __all__ = [
+    "AdvisoryResult",
     "GitPort",
     "GitPortError",
     "LLMGateway",
     "LLMGatewayError",
     "LLMRateLimitError",
+    "ManifestParserError",
+    "ManifestParserPort",
+    "ManifestParserRegistry",
     "RenderError",
     "RenderFormat",
     "ReportRenderer",
+    "VersionAdvisoryError",
+    "VersionAdvisoryPort",
 ]

@@ -76,8 +76,9 @@ class TestRegistryExports:
 
     def test_registry_has_six_code_lens_entries_pr4(self) -> None:
         # PR-3 shipped exactly one lens; PR-4 adds the other five
-        # code lenses (library_audit is PR-5).
-        assert len(LENS_SPECS) == 6
+        # code lenses. PR-5 adds `library_version_audit` so the registry
+        # now holds 7 entries (6 code lenses + 1 audit lens).
+        assert len(LENS_SPECS) == 7
 
 
 class TestLensOutput:

@@ -24,6 +24,7 @@ from git_diff_analyzer.domain.entities.lens import LensName
 from git_diff_analyzer.domain.entities.review_report import (
     Finding,
     LensSection,
+    LibraryRef,
     ModelUsage,
     ReviewReport,
 )
@@ -62,6 +63,14 @@ class AgentState(TypedDict, total=False):
     lens_findings: Annotated[list[Finding], operator.add]
     lens_sections: Annotated[list[LensSection], operator.add]
     model_usage: Annotated[list[ModelUsage], operator.add]
+
+    # --- library_audit (PR-5) -------------------------------------------
+    # The library audit node writes a single list of `LibraryRef`
+    # entries. Annotated with `operator.add` so the field behaves the
+    # same way as the lens accumulators (LangGraph requires explicit
+    # reducer annotation for list-typed fields; otherwise the value
+    # is silently dropped).
+    libraries: Annotated[list[LibraryRef], operator.add]
 
     # --- synthesize -----------------------------------------------------
     report: ReviewReport

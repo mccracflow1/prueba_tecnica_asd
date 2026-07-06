@@ -13,6 +13,7 @@ calls, no API keys required. CI-friendly.
 """
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -31,9 +32,13 @@ from git_diff_analyzer.domain.entities.review_report import (
     ReviewReport,
     Severity,
 )
+from git_diff_analyzer.infrastructure.advisories.offline_snapshot import (
+    OfflineSnapshotAdvisory,
+)
 from git_diff_analyzer.infrastructure.git.subprocess_git_port import (
     SubprocessGitPort,
 )
+from git_diff_analyzer.infrastructure.manifests import default_registry
 
 pytestmark = pytest.mark.skipif(
     shutil.which("git") is None,
@@ -290,6 +295,7 @@ class TestParallelFanout:
     def test_full_graph_runs_all_six_lenses_in_parallel(
         self,
         small_python_repo: tuple[Path, str, str],
+        tmp_path: Path,
     ) -> None:
         repo, base, head = small_python_repo
 
@@ -391,10 +397,22 @@ class TestParallelFanout:
         }
         stub = PerLensStubGateway(canned)
 
+        # PR-5: build_full_graph now requires manifest_parsers + advisory.
+        # The test diff has no manifest changes, so an empty snapshot
+        # adapter is sufficient (the library_audit node produces an
+        # empty section with a skipped_reason).
+        snapshot = tmp_path / "snapshot.json"
+        snapshot.write_text(
+            json.dumps({"schema_version": "1", "advisories": {}}),
+            encoding="utf-8",
+        )
+
         graph = build_full_graph(
             gateway=stub,
             git_port=SubprocessGitPort(),
             lens_specs=LENS_SPECS,
+            manifest_parsers=default_registry(),
+            advisory=OfflineSnapshotAdvisory(snapshot),
         )
 
         result = graph.invoke(
@@ -412,8 +430,10 @@ class TestParallelFanout:
         assert result["plan"].parallel is True
         assert len(result["plan"].lenses) == 6
 
-        # ---- six sections, one per planned lens ------------------------
-        assert len(report.lenses) == 6
+        # ---- six sections, one per planned lens + library_audit ---------
+        # PR-5: the always-on `library_audit` lens adds one more section,
+        # so the report has 7 sections total: 6 LLM lenses + 1 audit.
+        assert len(report.lenses) == 7
         lens_names = {section.lens for section in report.lenses}
         expected_lens_names = {name.value for name in LENS_SPECS}
         assert lens_names == expected_lens_names
@@ -439,27 +459,47 @@ class TestParallelFanout:
         ]
         assert len(confident_bugs) >= 1
 
-        # ---- stub was hit at least once per lens -----------------------
+        # ---- stub was hit at least once per LLM lens --------------------
+        # PR-5: the library_audit lens is non-LLM and runs in its own
+        # node, so the stub gateway is only invoked for the six LLM
+        # lenses (library_audit does NOT call the LLM gateway).
         called_lenses = {call["lens"] for call in stub.calls}
-        assert called_lenses == set(LENS_SPECS.keys())
+        assert called_lenses == {
+            LensName.BEST_PRACTICES,
+            LensName.IMPROVEMENTS,
+            LensName.FEATURE_IDENTIFICATION,
+            LensName.BUGS_AND_DEFECTS,
+            LensName.MAINTAINABILITY_RISK,
+            LensName.FUTURE_PROBLEMS,
+        }
 
         # ---- `lens_sections` reducer merged every parallel write ------
+        # PR-5: 7 sections (6 LLM lenses + library_audit) are written.
         assert "lens_sections" in result
-        assert len(result["lens_sections"]) == 6
+        assert len(result["lens_sections"]) == 7
 
     def test_full_graph_handles_zero_findings_from_every_lens(
         self,
         small_python_repo: tuple[Path, str, str],
+        tmp_path: Path,
     ) -> None:
         repo, base, head = small_python_repo
 
         # Empty canned queues → every lens returns `summary=""`, `findings=[]`.
         stub = PerLensStubGateway({})
 
+        snapshot = tmp_path / "snapshot.json"
+        snapshot.write_text(
+            json.dumps({"schema_version": "1", "advisories": {}}),
+            encoding="utf-8",
+        )
+
         graph = build_full_graph(
             gateway=stub,
             git_port=SubprocessGitPort(),
             lens_specs=LENS_SPECS,
+            manifest_parsers=default_registry(),
+            advisory=OfflineSnapshotAdvisory(snapshot),
         )
 
         result = graph.invoke(
@@ -467,8 +507,8 @@ class TestParallelFanout:
         )
         report: ReviewReport = result["report"]
         assert report.total_findings == 0
-        # 6 sections, one per planned lens, none with findings.
-        assert len(report.lenses) == 6
+        # 7 sections: 6 LLM lenses + library_version_audit (PR-5).
+        assert len(report.lenses) == 7
         for section in report.lenses:
             assert section.findings == []
         assert report.overall_severity is Severity.INFO
